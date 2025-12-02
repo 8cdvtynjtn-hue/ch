@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三眼仔加七</title>
+  <!-- 引入外部资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  
+  <!-- Tailwind配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            alienPurple: '#8A2BE2', // 三眼仔紫色
+            alienGreen: '#32CD32',  // 三眼仔绿色
+            alienBlue: '#1E90FF',   // 太空蓝
+            alienDark: '#0F172A',   // 深空黑
+          },
+          fontFamily: {
+            space: ['"Orbitron"', 'sans-serif'],
+            comic: ['"Comic Sans MS"', 'cursive'],
+          },
+          animation: {
+            'float': 'float 3s ease-in-out infinite',
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'twinkle': 'twinkle 2s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            twinkle: {
+              '0%': { opacity: 0.6 },
+              '100%': { opacity: 1 },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .text-shadow {
+        text-shadow: 0 0 10px rgba(50, 205, 50, 0.7);
+      }
+      .glow {
+        box-shadow: 0 0 15px rgba(138, 43, 226, 0.7);
+      }
+      .space-bg {
+        background-image: 
+          radial-gradient(circle at 10% 20%, rgba(50, 205, 50, 0.1) 0%, transparent 20%),
+          radial-gradient(circle at 80% 40%, rgba(138, 43, 226, 0.1) 0%, transparent 20%),
+          radial-gradient(circle at 30% 70%, rgba(30, 144, 255, 0.1) 0%, transparent 20%);
+      }
+    }
+  </style>
+  
+  <!-- 额外样式 -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap');
+    
+    body {
+      background-color: #0F172A;
+      background-image: 
+        url('https://picsum.photos/id/104/2000/1200'),
+        radial-gradient(circle at 50% 50%, rgba(30, 144, 255, 0.05) 0%, transparent 70%);
+      background-attachment: fixed;
+      background-size: cover;
+      background-position: center;
+      background-blend-mode: overlay;
+    }
+    
+    .star {
+      position: absolute;
+      background-color: white;
+      border-radius: 50%;
+      animation: twinkle 2s ease-in-out infinite alternate;
+    }
+    
+    .alien-eye {
+      animation: pulse 3s ease-in-out infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    
+    .nav-link {
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 2px;
+      bottom: -2px;
+      left: 0;
+      background-color: #32CD32;
+      transition: width 0.3s ease;
+    }
+    
+    .nav-link:hover::after {
+      width: 100%;
+    }
+    
+    .episode-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .episode-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 20px 25px -5px rgba(138, 43, 226, 0.3), 0 10px 10px -5px rgba(50, 205, 50, 0.2);
+    }
+    
+    /* 游戏样式 */
+    #game-container {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .game-alien {
+      position: absolute;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    
+    .game-alien:hover {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+
+<body class="font-comic text-gray-100 min-h-screen">
+  <!-- 星星背景 -->
+  <div id="stars" class="fixed inset-0 pointer-events-none z-0"></div>
+
+  <!-- 导航栏 -->
+  <nav id="navbar" class="fixed w-full bg-alienDark/80 backdrop-blur-md z-50 transition-all duration-300">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <div class="w-10 h-10 bg-alienPurple rounded-full flex items-center justify-center glow">
+          <div class="flex space-x-1">
+            <div class="w-2 h-2 bg-alienGreen rounded-full alien-eye"></div>
+            <div class="w-2 h-2 bg-alienGreen rounded-full alien-eye" style="animation-delay: 0.5s"></div>
+            <div class="w-2 h-2 bg-alienGreen rounded-full alien-eye" style="animation-delay: 1s"></div>
+          </div>
+        </div>
+        <span class="text-xl font-space font-bold text-alienGreen text-shadow">三眼仔星际冒险</span>
+      </div>
+      
+      <!-- 桌面导航 -->
+      <div class="hidden md:flex items-center space-x-8">
+        <a href="#home" class="nav-link text-alienGreen hover:text-white transition-colors">首页</a>
+        <a href="#character" class="nav-link text-alienGreen hover:text-white transition-colors">宝宝介绍</a>
+        <a href="#episodes" class="nav-link text-alienGreen hover:text-white transition-colors">我们的七年</a>
+        <a href="#game" class="nav-link text-alienGreen hover:text-white transition-colors">游戏互动</a>
+        <a href="#about" class="nav-link text-alienGreen hover:text-white transition-colors">关于我们</a>
+      </div>
+      
+      <!-- 移动端菜单按钮 -->
+      <button id="menu-toggle" class="md:hidden text-alienGreen text-2xl">
+        <i class="fa fa-bars"></i>
+      </button>
+    </div>
+    
+    <!-- 移动端导航菜单 -->
+    <div id="mobile-menu" class="md:hidden bg-alienDark/95 backdrop-blur-md hidden">
+      <div class="container mx-auto px-4 py-2 flex flex-col space-y-3">
+        <a href="#home" class="nav-link text-alienGreen hover:text-white py-2 transition-colors">首页</a>
+        <a href="#character" class="nav-link text-alienGreen hover:text-white py-2 transition-colors">宝宝介绍</a>
+        <a href="#episodes" class="nav-link text-alienGreen hover:text-white py-2 transition-colors">我们的七年</a>
+        <a href="#game" class="nav-link text-alienGreen hover:text-white py-2 transition-colors">游戏互动</a>
+        <a href="#about" class="nav-link text-alienGreen hover:text-white py-2 transition-colors">关于我们</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 首页 -->
+  <section id="home" class="min-h-screen pt-24 pb-16 space-bg flex items-center">
+    <div class="container mx-auto px-4">
+      <div class="flex flex-col md:flex-row items-center">
+        <div class="md:w-1/2 mb-10 md:mb-0">
+          <h1 class="text-[clamp(2.5rem,5vw,4rem)] font-space font-bold text-white leading-tight mb-6">
+            欢迎来到 <span class="text-alienGreen text-shadow">加七</span> 的<br>星际冒险世界
+          </h1>
+          <p class="text-lg md:text-xl text-gray-300 mb-8 max-w-lg">
+            这是一个属于加七的三眼仔星际冒险网站~
+          </p>
+          <div class="flex flex-wrap gap-4">
+            <a href="#episodes" class="bg-alienPurple hover:bg-alienPurple/80 text-white font-bold py-3 px-8 rounded-full glow transition-all duration-300 transform hover:scale-105">
+              开始观看
+            </a>
+            <a href="#game" class="bg-transparent border-2 border-alienGreen hover:bg-alienGreen/10 text-alienGreen font-bold py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105">
+              开始游戏
+            </a>
+          </div>
+        </div>
+        <div class="md:w-1/2 flex justify-center">
+          <div class="relative animate-float">
+            <img src="img/加七.jpg" alt="三眼仔" class="w-[clamp(250px,50vw,400px)] h-auto rounded-full glow border-4 border-alienPurple/50">
+            <div class="absolute -top-6 -right-6 w-16 h-16 bg-alienGreen/80 rounded-full flex items-center justify-center animate-pulse-slow">
+              <i class="fa fa-rocket text-2xl text-alienDark"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 特色内容 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-20">
+        <div class="bg-alienDark/70 backdrop-blur-sm p-6 rounded-xl border border-alienPurple/30 hover:border-alienPurple/70 transition-all duration-300">
+          <div class="w-14 h-14 bg-alienPurple/20 rounded-full flex items-center justify-center mb-4 glow">
+            <i class="fa fa-user-circle text-2xl text-alienGreen"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">角色介绍</h3>
+          <p class="text-gray-400">恭喜你呀，拥有一个喜欢送自己古灵精怪玩意的朋友</p>
+        </div>
+        <div class="bg-alienDark/70 backdrop-blur-sm p-6 rounded-xl border border-alienPurple/30 hover:border-alienPurple/70 transition-all duration-300">
+          <div class="w-14 h-14 bg-alienPurple/20 rounded-full flex items-center justify-center mb-4 glow">
+            <i class="fa fa-film text-2xl text-alienGreen"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">抓马事件</h3>
+          <p class="text-gray-400">7年中发生无数精彩冒险故事，带你领略宇宙的神奇与危险</p>
+        </div>
+        <div class="bg-alienDark/70 backdrop-blur-sm p-6 rounded-xl border border-alienPurple/30 hover:border-alienPurple/70 transition-all duration-300">
+          <div class="w-14 h-14 bg-alienPurple/20 rounded-full flex items-center justify-center mb-4 glow">
+            <i class="fa fa-gamepad text-2xl text-alienGreen"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">互动游戏</h3>
+          <p class="text-gray-400">趣味十足的互动游戏，让你亲身参与三眼仔的冒险</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 人物介绍 -->
+  <section id="character" class="py-20 bg-alienDark/90 space-bg">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-16">
+        <h2 class="text-[clamp(2rem,4vw,3rem)] font-space font-bold text-white mb-4">
+          <span class="text-alienGreen text-shadow">加七</span> 介绍
+        </h2>
+        <p class="text-gray-400 max-w-2xl mx-auto">一名三眼仔热衷爱好者的简介</p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- 主角：三眼仔 -->
+        <div class="bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30 hover:border-alienPurple/70 transition-all duration-300 transform hover:scale-[1.02]">
+          <div class="relative">
+            <img src="img/大馋丫头.jpg" alt="加七" class="w-full h-64 object-cover">
+            <div class="absolute top-4 left-4 bg-alienPurple/90 text-white text-sm font-bold py-1 px-3 rounded-full">
+              主角
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-2xl font-bold text-white mb-2">加七</h3>
+            <p class="text-alienGreen mb-4">三眼仔狂热爱好者</p>
+            <p class="text-gray-300 mb-4">
+              一个拥有超绝顿感力的女人，建模脸超模身材，烘培大师真传关门弟子。
+            </p>
+            <div class="flex flex-wrap gap-2 mb-4">
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">超顿感力</span>
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">完美人生</span>
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">大馋丫头</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 角色2：星云 -->
+        <div class="bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30 hover:border-alienPurple/70 transition-all duration-300 transform hover:scale-[1.02]">
+          <div class="relative">
+            <img src="img/阿猫.jpg" alt="阿猫" class="w-full h-64 object-cover">
+            <div class="absolute top-4 left-4 bg-alienGreen/90 text-white text-sm font-bold py-1 px-3 rounded-full">
+              高冷咪子
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-2xl font-bold text-white mb-2">阿猫</h3>
+            <p class="text-alienGreen mb-4">星际装修师傅</p>
+            <p class="text-gray-300 mb-4">
+              来自科技高度发达的喵星，是家庭中的装修师傅，擅长修理和改造各种家具，发明创造能力超强。
+            </p>
+            <div class="flex flex-wrap gap-2 mb-4">
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">高冷勿近</span>
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">修理师傅</span>
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">发明创造</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 角色3：暗影 -->
+        <div class="bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30 hover:border-alienPurple/70 transition-all duration-300 transform hover:scale-[1.02]">
+          <div class="relative">
+            <img src="img/阿肥.jpg" alt="阿肥" class="w-full h-64 object-cover">
+            <div class="absolute top-4 left-4 bg-alienBlue/90 text-white text-sm font-bold py-1 px-3 rounded-full">
+              反差咪子
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-2xl font-bold text-white mb-2">阿肥</h3>
+            <p class="text-alienGreen mb-4">反差咪子</p>
+            <p class="text-gray-300 mb-4">
+              来自神秘的喵星，拥有强大的战斗能力和隐身技能。性格冷静沉稳，是团队中的最强战斗力，背景神秘。
+            </p>
+            <div class="flex flex-wrap gap-2 mb-4">
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">隐身术</span>
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">格斗大师</span>
+              <span class="bg-alienPurple/20 text-alienGreen text-xs py-1 px-3 rounded-full">速度超群</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 剧集列表 -->
+  <section id="episodes" class="py-20 bg-alienDark/80 space-bg">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-16">
+        <h2 class="text-[clamp(2rem,4vw,3rem)] font-space font-bold text-white mb-4">
+          抓马 <span class="text-alienGreen text-shadow">友情</span> 事件
+        </h2>
+        <p class="text-gray-400 max-w-2xl mx-auto">7年精彩冒险，跟随三眼仔团队探索宇宙的无限可能</p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- 剧集1 -->
+        <div class="episode-card bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30">
+          <div class="relative">
+            <img src="img/2019.jpg" alt="第一章：哎，你也住这" class="w-full h-48 object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-alienDark to-transparent flex items-end">
+              <span class="text-white font-bold p-4 bg-alienPurple/80 rounded-tr-lg">第一章</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-white mb-2">哎，你也住这</h3>
+            <div class="flex items-center mb-3">
+              <i class="fa fa-clock-o text-alienGreen mr-2"></i>
+              <span class="text-gray-400 text-sm">2019</span>
+              <span class="mx-2 text-gray-600">•</span>
+              <span class="text-alienGreen text-sm">第一章</span>
+            </div>
+            <p class="text-gray-300 mb-4">
+              “明天我们一起上下学吧”
+			  “好呀”
+            </p>
+            <button class="w-full bg-alienPurple/20 hover:bg-alienPurple/40 text-alienGreen font-bold py-2 rounded-lg transition-all duration-300">
+              相识相知
+            </button>
+          </div>
+        </div>
+        
+        <!-- 剧集2 -->
+        <div class="episode-card bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30">
+          <div class="relative">
+            <img src="img/好友.jpg" alt="第二章：新的伙伴" class="w-full h-48 object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-alienDark to-transparent flex items-end">
+              <span class="text-white font-bold p-4 bg-alienPurple/80 rounded-tr-lg">第二章</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-white mb-2">新的伙伴</h3>
+            <div class="flex items-center mb-3">
+              <i class="fa fa-clock-o text-alienGreen mr-2"></i>
+              <span class="text-gray-400 text-sm">2020</span>
+              <span class="mx-2 text-gray-600">•</span>
+              <span class="text-alienGreen text-sm">第二章</span>
+            </div>
+            <p class="text-gray-300 mb-4">
+              “我们一起做公交车去玩吧”“和谁呀”“我带你认识我的好朋友”
+            </p>
+            <button class="w-full bg-alienPurple/20 hover:bg-alienPurple/40 text-alienGreen font-bold py-2 rounded-lg transition-all duration-300">
+              融入你的世界
+            </button>
+          </div>
+        </div>
+        
+        <!-- 剧集3 -->
+        <div class="episode-card bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30">
+          <div class="relative">
+            <img src="img/鞋子.jpg" alt="第三章：生日派对" class="w-full h-48 object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-alienDark to-transparent flex items-end">
+              <span class="text-white font-bold p-4 bg-alienPurple/80 rounded-tr-lg">第三章</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-white mb-2">生日派对</h3>
+            <div class="flex items-center mb-3">
+              <i class="fa fa-clock-o text-alienGreen mr-2"></i>
+              <span class="text-gray-400 text-sm">2021</span>
+              <span class="mx-2 text-gray-600">•</span>
+              <span class="text-alienGreen text-sm">第三章</span>
+            </div>
+            <p class="text-gray-300 mb-4">
+              “生日快乐，这是我给你挑的礼物”“谢谢，我送你一双水晶鞋吧”
+            </p>
+            <button class="w-full bg-alienPurple/20 hover:bg-alienPurple/40 text-alienGreen font-bold py-2 rounded-lg transition-all duration-300">
+              开始在意
+            </button>
+          </div>
+        </div>
+        
+        <!-- 剧集4 -->
+        <div class="episode-card bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30">
+          <div class="relative">
+            <img src="img/xn.jpg" alt="第四章：分离危机" class="w-full h-48 object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-alienDark to-transparent flex items-end">
+              <span class="text-white font-bold p-4 bg-alienPurple/80 rounded-tr-lg">第四章</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-white mb-2">分离危机</h3>
+            <div class="flex items-center mb-3">
+              <i class="fa fa-clock-o text-alienGreen mr-2"></i>
+              <span class="text-gray-400 text-sm">2022</span>
+              <span class="mx-2 text-gray-600">•</span>
+              <span class="text-alienGreen text-sm">第四章</span>
+            </div>
+            <p class="text-gray-300 mb-4">
+              “在新学校也不要忘记我这个好朋友”“好你也是！”
+            </p>
+            <button class="w-full bg-alienPurple/20 hover:bg-alienPurple/40 text-alienGreen font-bold py-2 rounded-lg transition-all duration-300">
+              友情也会吃醋
+            </button>
+          </div>
+        </div>
+        
+        <!-- 剧集5 -->
+        <div class="episode-card bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30">
+          <div class="relative">
+            <img src="img/突袭.jpg" alt="第五章：陪伴日记" class="w-full h-48 object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-alienDark to-transparent flex items-end">
+              <span class="text-white font-bold p-4 bg-alienPurple/80 rounded-tr-lg">第五章</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-white mb-2">陪伴日记</h3>
+            <div class="flex items-center mb-3">
+              <i class="fa fa-clock-o text-alienGreen mr-2"></i>
+              <span class="text-gray-400 text-sm">2023</span>
+              <span class="mx-2 text-gray-600">•</span>
+              <span class="text-alienGreen text-sm">第五章</span>
+            </div>
+            <p class="text-gray-300 mb-4">
+              “surprise！”“你怎么来了！”“想你就回来啦”
+            </p>
+            <button class="w-full bg-alienPurple/20 hover:bg-alienPurple/40 text-alienGreen font-bold py-2 rounded-lg transition-all duration-300">
+              惊喜出现
+            </button>
+          </div>
+        </div>
+        
+        <!-- 剧集6 -->
+        <div class="episode-card bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30">
+          <div class="relative">
+            <img src="img/穷鬼.jpg" alt="第六章：我们的节日" class="w-full h-48 object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-alienDark to-transparent flex items-end">
+              <span class="text-white font-bold p-4 bg-alienPurple/80 rounded-tr-lg">第六章</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-white mb-2">我们的节日</h3>
+            <div class="flex items-center mb-3">
+              <i class="fa fa-clock-o text-alienGreen mr-2"></i>
+              <span class="text-gray-400 text-sm">2024</span>
+              <span class="mx-2 text-gray-600">•</span>
+              <span class="text-alienGreen text-sm">第六章</span>
+            </div>
+            <p class="text-gray-300 mb-4">
+              “万圣节我们一起去扮演穷鬼吧”“中（崴脚版本）”
+            </p>
+            <button class="w-full bg-alienPurple/20 hover:bg-alienPurple/40 text-alienGreen font-bold py-2 rounded-lg transition-all duration-300">
+              过命的交情
+            </button>
+          </div>
+        </div>
+        
+        <!-- 剧集7 -->
+        <div class="episode-card bg-alienDark/70 backdrop-blur-sm rounded-xl overflow-hidden border border-alienPurple/30 md:col-span-2 lg:col-span-1 mx-auto md:mx-0">
+          <div class="relative">
+            <img src="img/ywq.jpg" alt="第七章：走过的地方" class="w-full h-48 object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-alienDark to-transparent flex items-end">
+              <span class="text-white font-bold p-4 bg-alienGreen/80 rounded-tr-lg">第七章</span>
+            </div>
+          </div>
+          <div class="p-6">
+            <h3 class="text-xl font-bold text-white mb-2">走过的地方</h3>
+            <div class="flex items-center mb-3">
+              <i class="fa fa-clock-o text-alienGreen mr-2"></i>
+              <span class="text-gray-400 text-sm">2025</span>
+              <span class="mx-2 text-gray-600">•</span>
+              <span class="text-alienGreen text-sm">第七章</span>
+            </div>
+            <p class="text-gray-300 mb-4">
+              希望下次经过这个地方的时候你能想起属于我们的回忆
+            </p>
+            <button class="w-full bg-alienGreen/20 hover:bg-alienGreen/40 text-alienGreen font-bold py-2 rounded-lg transition-all duration-300">
+              未完待续
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 游戏互动 -->
+  <section id="game" class="py-20 bg-alienDark/90 space-bg">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-16">
+        <h2 class="text-[clamp(2rem,4vw,3rem)] font-space font-bold text-white mb-4">
+          互动 <span class="text-alienGreen text-shadow">游戏</span>
+        </h2>
+        <p class="text-gray-400 max-w-2xl mx-auto">加入三眼仔的冒险游戏，测试你的反应速度和观察力</p>
+      </div>
+      
+      <div class="flex flex-col lg:flex-row gap-10">
+        <div class="lg:w-2/3">
+          <div id="game-container" class="bg-alienDark/70 backdrop-blur-sm rounded-xl border border-alienPurple/30 p-4 h-[400px] relative overflow-hidden glow">
+            <div class="absolute top-4 left-4 bg-alienPurple/80 text-white text-sm font-bold py-1 px-3 rounded-full z-10">
+              分数: <span id="score">0</span>
+            </div>
+            <div class="absolute top-4 right-4 bg-alienGreen/80 text-white text-sm font-bold py-1 px-3 rounded-full z-10">
+              时间: <span id="timer">30</span>s
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center z-10" id="game-start">
+              <button id="start-button" class="bg-alienPurple hover:bg-alienPurple/80 text-white font-bold py-3 px-8 rounded-full glow transition-all duration-300 transform hover:scale-105 text-lg">
+                开始游戏
+              </button>
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center z-20 hidden" id="game-over">
+              <div class="bg-alienDark/95 backdrop-blur-md p-8 rounded-xl border border-alienPurple/50 text-center max-w-md">
+                <h3 class="text-2xl font-bold text-white mb-4">游戏结束!</h3>
+                <p class="text-xl text-alienGreen mb-6">你的得分: <span id="final-score">0</span></p>
+                <button id="restart-button" class="bg-alienPurple hover:bg-alienPurple/80 text-white font-bold py-2 px-6 rounded-full glow transition-all duration-300">
+                  再来一次
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="mt-6 bg-alienDark/70 backdrop-blur-sm rounded-xl border border-alienPurple/30 p-6">
+            <h3 class="text-xl font-bold text-white mb-4">游戏规则</h3>
+            <ul class="text-gray-300 space-y-2">
+              <li class="flex items-start">
+                <i class="fa fa-check-circle text-alienGreen mt-1 mr-2"></i>
+                <span>点击出现的三眼仔获得分数，每个三眼仔10分</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa fa-check-circle text-alienGreen mt-1 mr-2"></i>
+                <span>游戏时间30秒，在规定时间内获得尽可能高的分数</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa fa-check-circle text-alienGreen mt-1 mr-2"></i>
+                <span>三眼仔会随机出现在屏幕不同位置，并且会快速消失</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa fa-check-circle text-alienGreen mt-1 mr-2"></i>
+                <span>随着分数增加，三眼仔出现的速度会越来越快</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        
+        <div class="lg:w-1/3">
+          <div class="bg-alienDark/70 backdrop-blur-sm rounded-xl border border-alienPurple/30 p-6 h-full">
+            <h3 class="text-xl font-bold text-white mb-6">排行榜</h3>
+            <div class="space-y-4">
+              <div class="flex items-center p-3 bg-alienDark/50 rounded-lg border border-alienPurple/20">
+                <div class="w-10 h-10 rounded-full bg-alienPurple flex items-center justify-center font-bold text-white mr-4">1</div>
+                <div class="flex-1">
+                  <p class="text-white font-bold">阿猫</p>
+                  <p class="text-gray-400 text-sm">最高得分: 777</p>
+                </div>
+                <div class="text-alienGreen font-bold">777</div>
+              </div>
+              
+              <div class="flex items-center p-3 bg-alienDark/50 rounded-lg border border-alienPurple/20">
+                <div class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center font-bold text-white mr-4">2</div>
+                <div class="flex-1">
+                  <p class="text-white font-bold">阿肥</p>
+                  <p class="text-gray-400 text-sm">最高得分: 666</p>
+                </div>
+                <div class="text-alienGreen font-bold">666</div>
+              </div>
+              
+              <div class="flex items-center p-3 bg-alienDark/50 rounded-lg border border-alienPurple/20">
+                <div class="w-10 h-10 rounded-full bg-gray-600 flex items-center justify-center font-bold text-white mr-4">3</div>
+                <div class="flex-1">
+                  <p class="text-white font-bold">三眼仔</p>
+                  <p class="text-gray-400 text-sm">最高得分: 555</p>
+                </div>
+                <div class="text-alienGreen font-bold">555</div>
+              </div>
+              
+              <div class="flex items-center p-3 bg-alienDark/50 rounded-lg border border-alienPurple/20">
+                <div class="w-10 h-10 rounded-full bg-gray-500 flex items-center justify-center font-bold text-white mr-4">4</div>
+                <div class="flex-1">
+                  <p class="text-white font-bold">七七大王</p>
+                  <p class="text-gray-400 text-sm">最高得分: 520</p>
+                </div>
+                <div class="text-alienGreen font-bold">520</div>
+              </div>
+              
+              <div class="flex items-center p-3 bg-alienDark/50 rounded-lg border border-alienPurple/20">
+                <div class="w-10 h-10 rounded-full bg-gray-400 flex items-center justify-center font-bold text-white mr-4">5</div>
+                <div class="flex-1">
+                  <p class="text-white font-bold">加七</p>
+                  <p class="text-gray-400 text-sm">最高得分: 128</p>
+                </div>
+                <div class="text-alienGreen font-bold">128</div>
+              </div>
+            </div>
+            
+            <div class="mt-8">
+              <h3 class="text-xl font-bold text-white mb-4">得分统计</h3>
+              <div class="h-64">
+                <canvas id="score-chart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 关于我们 -->
+  <section id="about" class="py-20 bg-alienDark/95 space-bg">
+    <div class="container mx-auto px-4">
+      <div class="text-center mb-16">
+        <h2 class="text-[clamp(2rem,4vw,3rem)] font-space font-bold text-white mb-4">
+          关于 <span class="text-alienGreen text-shadow">我们</span>
+        </h2>
+        <p class="text-gray-400 max-w-2xl mx-auto">人生不过三万天陪你一年又一年</p>
+      </div>
+      
+      <div class="flex flex-col lg:flex-row gap-10">
+        <div class="lg:w-1/2">
+          <div class="bg-alienDark/70 backdrop-blur-sm rounded-xl border border-alienPurple/30 p-8">
+            <h3 class="text-2xl font-bold text-white mb-6">创作理念</h3>
+            <p class="text-gray-300 mb-6">
+              七年前 我问你叫什么名字
+			  你让我相信友谊万岁 要从十几岁闹到一万岁
+            </p>
+            <p class="text-gray-300 mb-6">
+              我的好朋友
+			  你有着彩虹一样的颜色 有着烘培店里弥漫的香气 有着比羽毛枕头还柔软的心 
+			  有着从黑暗里拯救我的超能力 有着对我一百万吨的真诚心意
+			  七周年快乐宝宝~
+            </p>
+            <div class="flex flex-wrap gap-4 mt-8">
+              <div class="flex items-center">
+                <div class="w-12 h-12 bg-alienPurple/20 rounded-full flex items-center justify-center mr-3">
+                  <i class="fa fa-users text-alienGreen text-xl"></i>
+                </div>
+                <div>
+                  <p class="text-white font-bold">我们的宇宙</p>
+                  <p class="text-gray-400 text-sm">无限探索</p>
+                </div>
+              </div>
+              <div class="flex items-center">
+                <div class="w-12 h-12 bg-alienPurple/20 rounded-full flex items-center justify-center mr-3">
+                  <i class="fa fa-calendar text-alienGreen text-xl"></i>
+                </div>
+                <div>
+                  <p class="text-white font-bold">我们的记忆</p>
+                  <p class="text-gray-400 text-sm">无限续剧</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="lg:w-1/2">
+          <div class="bg-alienDark/70 backdrop-blur-sm rounded-xl border border-alienPurple/30 p-8 h-full">
+            <h3 class="text-2xl font-bold text-white mb-6">开启第八章</h3>
+            <form class="space-y-6">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label for="name" class="block text-gray-300 mb-2">我想和你说</label>
+                  <input type="text" id="name" class="w-full bg-alienDark/50 border border-alienPurple/30 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-alienGreen transition-colors">
+                </div>
+                <div>
+                  <label for="email" class="block text-gray-300 mb-2">你想对我说些什么~</label>
+                  <input type="email" id="email" class="w-full bg-alienDark/50 border border-alienPurple/30 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-alienGreen transition-colors">
+                </div>
+              </div>
+              <div>
+                <label for="subject" class="block text-gray-300 mb-2">想去的旅游景点</label>
+                <input type="text" id="subject" class="w-full bg-alienDark/50 border border-alienPurple/30 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-alienGreen transition-colors">
+              </div>
+              <div>
+                <label for="message" class="block text-gray-300 mb-2">许愿池</label>
+                <textarea id="message" rows="4" class="w-full bg-alienDark/50 border border-alienPurple/30 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-alienGreen transition-colors"></textarea>
+              </div>
+              <button type="submit" class="bg-alienPurple hover:bg-alienPurple/80 text-white font-bold py-3 px-8 rounded-full glow transition-all duration-300 transform hover:scale-105">
+                发送愿望
+              </button>
+            </form>
+            
+            <div class="mt-8">
+              <h4 class="text-xl font-bold text-white mb-4">关注我们</h4>
+              <div class="flex space-x-4">
+                <a href="#" class="w-12 h-12 bg-alienPurple/20 hover:bg-alienPurple/40 rounded-full flex items-center justify-center text-alienGreen transition-all duration-300">
+                  <i class="fa fa-facebook"></i>
+                </a>
+                <a href="#" class="w-12 h-12 bg-alienPurple/20 hover:bg-alienPurple/40 rounded-full flex items-center justify-center text-alienGreen transition-all duration-300">
+                  <i class="fa fa-twitter"></i>
+                </a>
+                <a href="#" class="w-12 h-12 bg-alienPurple/20 hover:bg-alienPurple/40 rounded-full flex items-center justify-center text-alienGreen transition-all duration-300">
+                  <i class="fa fa-instagram"></i>
+                </a>
+                <a href="#" class="w-12 h-12 bg-alienPurple/20 hover:bg-alienPurple/40 rounded-full flex items-center justify-center text-alienGreen transition-all duration-300">
+                  <i class="fa fa-youtube-play"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 页脚 -->
+  <footer class="bg-alienDark py-10 border-t border-alienPurple/30">
+    <div class="container mx-auto px-4">
+      <div class="flex flex-col md:flex-row justify-between items-center">
+        <div class="flex items-center space-x-2 mb-6 md:mb-0">
+          <div class="w-10 h-10 bg-alienPurple rounded-full flex items-center justify-center glow">
+            <div class="flex space-x-1">
+              <div class="w-2 h-2 bg-alienGreen rounded-full alien-eye"></div>
+              <div class="w-2 h-2 bg-alienGreen rounded-full alien-eye" style="animation-delay: 0.5s"></div>
+              <div class="w-2 h-2 bg-alienGreen rounded-full alien-eye" style="animation-delay: 1s"></div>
+            </div>
+          </div>
+          <span class="text-xl font-space font-bold text-alienGreen text-shadow">三眼仔星际冒险</span>
+        </div>
+        
+        <div class="flex flex-wrap justify-center gap-6 mb-6 md:mb-0">
+          <a href="#home" class="text-gray-400 hover:text-alienGreen transition-colors">首页</a>
+          <a href="#character" class="text-gray-400 hover:text-alienGreen transition-colors">人物介绍</a>
+          <a href="#episodes" class="text-gray-400 hover:text-alienGreen transition-colors">剧集列表</a>
+          <a href="#game" class="text-gray-400 hover:text-alienGreen transition-colors">游戏互动</a>
+          <a href="#about" class="text-gray-400 hover:text-alienGreen transition-colors">关于我们</a>
+        </div>
+        
+        <div class="text-gray-500 text-sm">
+          &copy; 2025 七七大王拥有最终解释权.
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 回到顶部按钮 -->
+  <button id="back-to-top" class="fixed bottom-8 right-8 w-12 h-12 bg-alienPurple rounded-full flex items-center justify-center text-white glow opacity-0 invisible transition-all duration-300 z-50">
+    <i class="fa fa-arrow-up"></i>
+  </button>
+
+  <!-- JavaScript -->
+  <script>
+    // 创建星星背景
+    function createStars() {
+      const starsContainer = document.getElementById('stars');
+      const starsCount = 100;
+      
+      for (let i = 0; i < starsCount; i++) {
+        const star = document.createElement('div');
+        star.classList.add('star');
+        
+        // 随机位置
+        const x = Math.random() * 100;
+        const y = Math.random() * 100;
+        
+        // 随机大小
+        const size = Math.random() * 3 + 1;
+        
+        // 随机动画延迟
+        const delay = Math.random() * 2;
+        
+        star.style.left = `${x}%`;
+        star.style.top = `${y}%`;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.animationDelay = `${delay}s`;
+        
+        starsContainer.appendChild(star);
+      }
+    }
+    
+    // 移动端菜单切换
+    function setupMobileMenu() {
+      const menuToggle = document.getElementById('menu-toggle');
+      const mobileMenu = document.getElementById('mobile-menu');
+      
+      menuToggle.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+        const icon = menuToggle.querySelector('i');
+        if (mobileMenu.classList.contains('hidden')) {
+          icon.classList.remove('fa-times');
+          icon.classList.add('fa-bars');
+        } else {
+          icon.classList.remove('fa-bars');
+          icon.classList.add('fa-times');
+        }
+      });
+    }
+    
+    // 导航栏滚动效果
+    function setupNavbarScroll() {
+      const navbar = document.getElementById('navbar');
+      const backToTop = document.getElementById('back-to-top');
+      
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 100) {
+          navbar.classList.add('py-2', 'shadow-lg');
+          navbar.classList.remove('py-3');
+          backToTop.classList.remove('opacity-0', 'invisible');
+          backToTop.classList.add('opacity-100', 'visible');
+        } else {
+          navbar.classList.add('py-3');
+          navbar.classList.remove('py-2', 'shadow-lg');
+          backToTop.classList.add('opacity-0', 'invisible');
+          backToTop.classList.remove('opacity-100', 'visible');
+        }
+      });
+      
+      // 回到顶部功能
+      backToTop.addEventListener('click', () => {
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+      });
+    }
+    
+    // 平滑滚动
+    function setupSmoothScroll() {
+      document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+          e.preventDefault();
+          
+          const targetId = this.getAttribute('href');
+          const targetElement = document.querySelector(targetId);
+          
+          if (targetElement) {
+            // 关闭移动端菜单
+            const mobileMenu = document.getElementById('mobile-menu');
+            const menuToggleIcon = document.querySelector('#menu-toggle i');
+            if (!mobileMenu.classList.contains('hidden')) {
+              mobileMenu.classList.add('hidden');
+              menuToggleIcon.classList.remove('fa-times');
+              menuToggleIcon.classList.add('fa-bars');
+            }
+            
+            // 滚动到目标位置
+            window.scrollTo({
+              top: targetElement.offsetTop - 80,
+              behavior: 'smooth'
+            });
+          }
+        });
+      });
+    }
+    
+    // 游戏功能
+    function setupGame() {
+      const gameContainer = document.getElementById('game-container');
+      const startButton = document.getElementById('start-button');
+      const restartButton = document.getElementById('restart-button');
+      const gameStart = document.getElementById('game-start');
+      const gameOver = document.getElementById('game-over');
+      const scoreElement = document.getElementById('score');
+      const timerElement = document.getElementById('timer');
+      const finalScoreElement = document.getElementById('final-score');
+      
+      let score = 0;
+      let timeLeft = 30;
+      let gameInterval;
+      let alienInterval;
+      let gameActive = false;
+      
+      // 开始游戏
+      startButton.addEventListener('click', startGame);
+      restartButton.addEventListener('click', restartGame);
+      
+      function startGame() {
+        // 重置游戏状态
+        score = 0;
+        timeLeft = 30;
+        scoreElement.textContent = score;
+        timerElement.textContent = timeLeft;
+        
+        // 隐藏开始界面，显示游戏
+        gameStart.classList.add('hidden');
+        gameOver.classList.add('hidden');
+        
+        // 开始计时
+        gameActive = true;
+        gameInterval = setInterval(updateTimer, 1000);
+        
+        // 生成外星人
+        generateAliens();
+      }
+      
+      function restartGame() {
+        // 清除所有外星人
+        document.querySelectorAll('.game-alien').forEach(alien => alien.remove());
+        
+        // 清除计时器
+        clearInterval(gameInterval);
+        clearInterval(alienInterval);
+        
+        // 开始新游戏
+        startGame();
+      }
+      
+      function updateTimer() {
+        timeLeft--;
+        timerElement.textContent = timeLeft;
+        
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }
+      
+      function generateAliens() {
+        // 清除之前的生成器
+        if (alienInterval) clearInterval(alienInterval);
+        
+        // 根据分数调整生成速度
+        const intervalTime = Math.max(300, 1000 - (score / 10) * 50);
+        
+        alienInterval = setInterval(() => {
+          if (!gameActive) return;
+          
+          // 创建外星人元素
+          const alien = document.createElement('div');
+          alien.classList.add('game-alien');
+          
+          // 随机大小
+          const size = Math.random() * 50 + 50;
+          
+          // 随机位置（确保完全在容器内）
+          const maxX = gameContainer.clientWidth - size;
+          const maxY = gameContainer.clientHeight - size;
+          const x = Math.random() * maxX;
+          const y = Math.random() * maxY;
+          
+          // 随机图片
+          const imageIds = [237, 1025, 1074, 1039, 1047];
+          const randomImageId = imageIds[Math.floor(Math.random() * imageIds.length)];
+          
+          alien.style.width = `${size}px`;
+          alien.style.height = `${size}px`;
+          alien.style.left = `${x}px`;
+          alien.style.top = `${y}px`;
+          alien.style.backgroundImage = `url('https://picsum.photos/id/${randomImageId}/${size}/${size}')`;
+          alien.style.backgroundSize = 'cover';
+          alien.style.borderRadius = '50%';
+          alien.style.border = '2px solid #32CD32';
+          alien.style.boxShadow = '0 0 10px rgba(50, 205, 50, 0.7)';
+          
+          // 点击事件
+          alien.addEventListener('click', () => {
+            score += 10;
+            scoreElement.textContent = score;
+            alien.remove();
+          });
+          
+          // 添加到容器
+          gameContainer.appendChild(alien);
+          
+          // 自动消失
+          setTimeout(() => {
+            if (alien.parentNode) {
+              alien.remove();
+            }
+          }, 1500);
+        }, intervalTime);
+      }
+      
+      function endGame() {
+        gameActive = false;
+        clearInterval(gameInterval);
+        clearInterval(alienInterval);
+        
+        // 显示游戏结束界面
+        finalScoreElement.textContent = score;
+        gameOver.classList.remove('hidden');
+        
+        // 清除所有外星人
+        document.querySelectorAll('.game-alien').forEach(alien => alien.remove());
+        
+        // 更新图表
+        updateScoreChart(score);
+      }
+    }
+    
+    // 得分图表
+    function setupScoreChart() {
+      const ctx = document.getElementById('score-chart').getContext('2d');
+      
+      // 初始数据
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+          datasets: [{
+            label: '最高得分',
+            data: [320, 450, 380, 520, 690, 780],
+            borderColor: '#32CD32',
+            backgroundColor: 'rgba(50, 205, 50, 0.1)',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.7)'
+              }
+            },
+            x: {
+              grid: {
+                color: 'rgba(255, 255, 255, 0.1)'
+              },
+              ticks: {
+                color: 'rgba(255, 255, 255, 0.7)'
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: {
+                color: 'rgba(255, 255, 255, 0.7)'
+              }
+            }
+          }
+        }
+      });
+      
+      // 保存图表实例，以便后续更新
+      window.scoreChart = chart;
+    }
+    
+    function updateScoreChart(newScore) {
+      if (window.scoreChart) {
+        // 添加新得分到图表
+        const labels = window.scoreChart.data.labels;
+        const data = window.scoreChart.data.datasets[0].data;
+        
+        // 移除最旧的数据点
+        labels.shift();
+        data.shift();
+        
+        // 添加新的数据点
+        const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+        const currentMonth = monthNames[new Date().getMonth()];
+        labels.push(currentMonth);
+        data.push(newScore);
+        
+        // 更新图表
+        window.scoreChart.update();
+      }
+    }
+    
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      createStars();
+      setupMobileMenu();
+      setupNavbarScroll();
+      setupSmoothScroll();
+      setupGame();
+      setupScoreChart();
+    });
+  </script>
+</body>
+</html>
